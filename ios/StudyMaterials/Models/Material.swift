@@ -1,6 +1,6 @@
 import Foundation
 
-struct Material {
+struct Material: Codable {
     let id: String
     let title: String
     let description: String

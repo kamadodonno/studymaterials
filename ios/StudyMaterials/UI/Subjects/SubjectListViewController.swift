@@ -74,7 +74,9 @@ class SubjectListViewController: UIViewController, UITableViewDelegate, UITableV
         FirebaseService.shared.fetchSubjects { [weak self] list in
             guard let self = self else { return }
             self.loadingIndicator.stopAnimating()
-            
+            if list.isEmpty && !self.allSubjects.isEmpty {
+                return
+            }
             let customOrder = SessionManager.shared.getCustomSubjectOrder()
             if customOrder.isEmpty {
                 self.allSubjects = list

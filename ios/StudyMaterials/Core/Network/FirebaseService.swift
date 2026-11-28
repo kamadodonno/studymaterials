@@ -49,32 +49,49 @@ class FirebaseService {
         }
     }
     
-    // MARK: - Fetch Live Subjects from Firestore
+    // MARK: - Fetch Subjects (Cache-First + Live Network Sync)
     func fetchSubjects(completion: @escaping ([Subject]) -> Void) {
+        // 1. Immediately deliver cached subjects offline
+        let cached = OfflineCacheManager.shared.getCachedSubjects()
+        if !cached.isEmpty {
+            DispatchQueue.main.async { completion(cached) }
+        }
+        
+        // 2. Fetch fresh live data from Firestore
         ensureAuthenticated { [weak self] token in
             guard let self = self, let token = token else {
-                DispatchQueue.main.async { completion([]) }
+                if cached.isEmpty {
+                    DispatchQueue.main.async { completion([]) }
+                }
                 return
             }
             
             guard let url = URL(string: "\(self.baseUrl)/subjects?pageSize=100") else {
-                DispatchQueue.main.async { completion([]) }
+                if cached.isEmpty {
+                    DispatchQueue.main.async { completion([]) }
+                }
                 return
             }
             
             var request = URLRequest(url: url)
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+            request.timeoutInterval = 10.0
             
             URLSession.shared.dataTask(with: request) { data, response, error in
                 guard let data = data, error == nil else {
-                    DispatchQueue.main.async { completion([]) }
+                    // Offline or network error: Keep displaying cached subjects
+                    if cached.isEmpty {
+                        DispatchQueue.main.async { completion([]) }
+                    }
                     return
                 }
                 
                 do {
                     guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
                           let documents = json["documents"] as? [[String: Any]] else {
-                        DispatchQueue.main.async { completion([]) }
+                        if cached.isEmpty {
+                            DispatchQueue.main.async { completion([]) }
+                        }
                         return
                     }
                     
@@ -106,40 +123,61 @@ class FirebaseService {
                         )
                     }.sorted { $0.order < $1.order }
                     
+                    if !subjects.isEmpty {
+                        OfflineCacheManager.shared.saveSubjects(subjects)
+                    }
                     DispatchQueue.main.async { completion(subjects) }
                 } catch {
-                    DispatchQueue.main.async { completion([]) }
+                    if cached.isEmpty {
+                        DispatchQueue.main.async { completion([]) }
+                    }
                 }
             }.resume()
         }
     }
     
-    // MARK: - Fetch Live Modules for Subject
+    // MARK: - Fetch Modules (Cache-First + Live Network Sync)
     func fetchModules(subjectId: String, completion: @escaping ([Module]) -> Void) {
+        // 1. Immediately deliver cached modules offline
+        let cached = OfflineCacheManager.shared.getCachedModules(for: subjectId)
+        if !cached.isEmpty {
+            DispatchQueue.main.async { completion(cached) }
+        }
+        
+        // 2. Fetch fresh live data from Firestore
         ensureAuthenticated { [weak self] token in
             guard let self = self, let token = token else {
-                DispatchQueue.main.async { completion([]) }
+                if cached.isEmpty {
+                    DispatchQueue.main.async { completion([]) }
+                }
                 return
             }
             
             guard let url = URL(string: "\(self.baseUrl)/modules?pageSize=100") else {
-                DispatchQueue.main.async { completion([]) }
+                if cached.isEmpty {
+                    DispatchQueue.main.async { completion([]) }
+                }
                 return
             }
             
             var request = URLRequest(url: url)
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+            request.timeoutInterval = 10.0
             
             URLSession.shared.dataTask(with: request) { data, response, error in
                 guard let data = data, error == nil else {
-                    DispatchQueue.main.async { completion([]) }
+                    if cached.isEmpty {
+                        DispatchQueue.main.async { completion([]) }
+                    }
                     return
                 }
                 
                 do {
                     guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
                           let documents = json["documents"] as? [[String: Any]] else {
-                        DispatchQueue.main.async { completion([]) }
+                        if cached.isEmpty {
+                            DispatchQueue.main.async { completion([]) }
+                        }
                         return
                     }
                     
@@ -169,44 +207,71 @@ class FirebaseService {
                         )
                     }.sorted { $0.order < $1.order }
                     
+                    if !modules.isEmpty {
+                        OfflineCacheManager.shared.saveModules(modules, for: subjectId)
+                    }
                     DispatchQueue.main.async { completion(modules) }
                 } catch {
-                    DispatchQueue.main.async { completion([]) }
+                    if cached.isEmpty {
+                        DispatchQueue.main.async { completion([]) }
+                    }
                 }
             }.resume()
         }
     }
     
-    // MARK: - Fetch Live Materials for Subject
+    // MARK: - Fetch Materials (Cache-First + Live Network Sync)
     func fetchMaterials(subjectId: String, section: String, completion: @escaping ([Material]) -> Void) {
+        // 1. Immediately deliver cached materials offline
+        let cached = OfflineCacheManager.shared.getCachedMaterials(for: subjectId)
+        if !cached.isEmpty {
+            let filteredCached = cached.filter { mat in
+                if mat.visibility == "section", let sec = mat.section, !sec.isEmpty {
+                    return sec == section
+                }
+                return true
+            }
+            DispatchQueue.main.async { completion(filteredCached) }
+        }
+        
+        // 2. Fetch fresh live data from Firestore
         ensureAuthenticated { [weak self] token in
             guard let self = self, let token = token else {
-                DispatchQueue.main.async { completion([]) }
+                if cached.isEmpty {
+                    DispatchQueue.main.async { completion([]) }
+                }
                 return
             }
             
             guard let url = URL(string: "\(self.baseUrl)/materials?pageSize=100") else {
-                DispatchQueue.main.async { completion([]) }
+                if cached.isEmpty {
+                    DispatchQueue.main.async { completion([]) }
+                }
                 return
             }
             
             var request = URLRequest(url: url)
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+            request.timeoutInterval = 10.0
             
             URLSession.shared.dataTask(with: request) { data, response, error in
                 guard let data = data, error == nil else {
-                    DispatchQueue.main.async { completion([]) }
+                    if cached.isEmpty {
+                        DispatchQueue.main.async { completion([]) }
+                    }
                     return
                 }
                 
                 do {
                     guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
                           let documents = json["documents"] as? [[String: Any]] else {
-                        DispatchQueue.main.async { completion([]) }
+                        if cached.isEmpty {
+                            DispatchQueue.main.async { completion([]) }
+                        }
                         return
                     }
                     
-                    let materials: [Material] = documents.compactMap { doc in
+                    let allMaterialsForSubject: [Material] = documents.compactMap { doc in
                         guard let fields = doc["fields"] as? [String: Any] else { return nil }
                         let docPath = doc["name"] as? String ?? ""
                         let docId = docPath.components(separatedBy: "/").last ?? UUID().uuidString
@@ -219,9 +284,6 @@ class FirebaseService {
                         
                         let visibility = self.parseString(fields["visibility"]) ?? "all"
                         let targetSection = self.parseString(fields["section"])
-                        if visibility == "section" && targetSection != nil && !targetSection!.isEmpty && targetSection != section {
-                            return nil
-                        }
                         
                         let title = self.parseString(fields["title"]) ?? "Study Material"
                         let desc = self.parseString(fields["description"]) ?? ""
@@ -251,40 +313,67 @@ class FirebaseService {
                         )
                     }
                     
-                    DispatchQueue.main.async { completion(materials) }
+                    if !allMaterialsForSubject.isEmpty {
+                        OfflineCacheManager.shared.saveMaterials(allMaterialsForSubject, for: subjectId)
+                    }
+                    
+                    let filtered = allMaterialsForSubject.filter { mat in
+                        if mat.visibility == "section", let sec = mat.section, !sec.isEmpty {
+                            return sec == section
+                        }
+                        return true
+                    }
+                    
+                    DispatchQueue.main.async { completion(filtered) }
                 } catch {
-                    DispatchQueue.main.async { completion([]) }
+                    if cached.isEmpty {
+                        DispatchQueue.main.async { completion([]) }
+                    }
                 }
             }.resume()
         }
     }
     
-    // MARK: - Fetch Live Announcements
+    // MARK: - Fetch Announcements (Cache-First + Live Network Sync)
     func fetchAnnouncements(section: String, completion: @escaping ([Announcement]) -> Void) {
+        let cached = OfflineCacheManager.shared.getCachedAnnouncements(for: section)
+        if !cached.isEmpty {
+            DispatchQueue.main.async { completion(cached) }
+        }
+        
         ensureAuthenticated { [weak self] token in
             guard let self = self, let token = token else {
-                DispatchQueue.main.async { completion([]) }
+                if cached.isEmpty {
+                    DispatchQueue.main.async { completion([]) }
+                }
                 return
             }
             
             guard let url = URL(string: "\(self.baseUrl)/announcements?pageSize=50") else {
-                DispatchQueue.main.async { completion([]) }
+                if cached.isEmpty {
+                    DispatchQueue.main.async { completion([]) }
+                }
                 return
             }
             
             var request = URLRequest(url: url)
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+            request.timeoutInterval = 10.0
             
             URLSession.shared.dataTask(with: request) { data, response, error in
                 guard let data = data, error == nil else {
-                    DispatchQueue.main.async { completion([]) }
+                    if cached.isEmpty {
+                        DispatchQueue.main.async { completion([]) }
+                    }
                     return
                 }
                 
                 do {
                     guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
                           let documents = json["documents"] as? [[String: Any]] else {
-                        DispatchQueue.main.async { completion([]) }
+                        if cached.isEmpty {
+                            DispatchQueue.main.async { completion([]) }
+                        }
                         return
                     }
                     
@@ -317,9 +406,14 @@ class FirebaseService {
                         )
                     }
                     
+                    if !announcements.isEmpty {
+                        OfflineCacheManager.shared.saveAnnouncements(announcements, for: section)
+                    }
                     DispatchQueue.main.async { completion(announcements) }
                 } catch {
-                    DispatchQueue.main.async { completion([]) }
+                    if cached.isEmpty {
+                        DispatchQueue.main.async { completion([]) }
+                    }
                 }
             }.resume()
         }

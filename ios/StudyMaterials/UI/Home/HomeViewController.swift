@@ -85,6 +85,9 @@ class HomeViewController: UIViewController, UITableViewDelegate, UITableViewData
         FirebaseService.shared.fetchSubjects { [weak self] list in
             guard let self = self else { return }
             self.loadingIndicator.stopAnimating()
+            if list.isEmpty && !self.subjects.isEmpty {
+                return
+            }
             let customOrder = SessionManager.shared.getCustomSubjectOrder()
             if customOrder.isEmpty {
                 self.subjects = list

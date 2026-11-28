@@ -1,6 +1,6 @@
 import Foundation
 
-struct Announcement {
+struct Announcement: Codable {
     let id: String
     let title: String
     let message: String

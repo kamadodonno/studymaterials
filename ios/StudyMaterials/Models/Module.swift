@@ -1,6 +1,6 @@
 import Foundation
 
-struct Module {
+struct Module: Codable {
     let id: String
     let subjectId: String
     let name: String

@@ -31,6 +31,7 @@
 		AA0000222C00000100000001 /* DownloadsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000232C00000100000001 /* DownloadsViewController.swift */; };
 		AA0000232C00000100000001 /* SubmitViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000242C00000100000001 /* SubmitViewController.swift */; };
 		AA0000242C00000100000001 /* SubjectCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000252C00000100000001 /* SubjectCell.swift */; };
+		AA0000252C00000100000001 /* OfflineCacheManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000262C00000100000001 /* OfflineCacheManager.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -60,6 +61,7 @@
 		BB0000232C00000100000001 /* DownloadsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/Downloads/DownloadsViewController.swift; sourceTree = "<group>"; };
 		BB0000242C00000100000001 /* SubmitViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/Submit/SubmitViewController.swift; sourceTree = "<group>"; };
 		BB0000252C00000100000001 /* SubjectCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/Components/SubjectCell.swift; sourceTree = "<group>"; };
+		BB0000262C00000100000001 /* OfflineCacheManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/OfflineCacheManager.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -107,6 +109,7 @@
 				BB0000222C00000100000001 /* SubjectListViewController.swift */,
 				BB0000232C00000100000001 /* DownloadsViewController.swift */,
 				BB0000242C00000100000001 /* SubmitViewController.swift */,
+				BB0000262C00000100000001 /* OfflineCacheManager.swift */,
 				BB0000182C00000100000001 /* Assets.xcassets */,
 				BB0000192C00000100000001 /* Info.plist */,
 			);
@@ -213,6 +216,7 @@
 				AA0000212C00000100000001 /* SubjectListViewController.swift in Sources */,
 				AA0000222C00000100000001 /* DownloadsViewController.swift in Sources */,
 				AA0000232C00000100000001 /* SubmitViewController.swift in Sources */,
+				AA0000252C00000100000001 /* OfflineCacheManager.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
